@@ -1,0 +1,55 @@
+name: Linux native dependency build
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'package*.json'
+      - 'frontend/**'
+      - 'backend/**'
+      - 'api/**'
+      - 'config/**'
+      - 'scripts/**'
+      - 'vercel.json'
+      - 'eslint.config.js'
+      - '.github/workflows/linux-native-build.yml'
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: linux-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux-x64-gnu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Confirm real Linux x64 GNU runtime
+        run: |
+          node --input-type=module -e 'import assert from "node:assert/strict"; assert.equal(process.platform,"linux"); assert.equal(process.arch,"x64"); assert(process.report.getReport().header.glibcVersionRuntime); console.log(process.version, process.platform, process.arch, "glibc", process.report.getReport().header.glibcVersionRuntime);'
+      - run: npm ci --include=dev --include=optional
+      - name: Load platform-native CSS bindings
+        run: |
+          node --input-type=module -e 'import {createRequire} from "node:module"; const require=createRequire(new URL("./frontend/package.json",import.meta.url)); createRequire(require.resolve("lightningcss"))("lightningcss-linux-x64-gnu"); createRequire(require.resolve("@tailwindcss/oxide"))("@tailwindcss/oxide-linux-x64-gnu"); require("lightningcss"); require("@tailwindcss/oxide"); console.log("Native CSS bindings loaded on Linux x64 GNU.");'
+      - run: npm run check:native-lock
+      - name: Test with React development/test helpers
+        run: npm test
+        env:
+          NODE_ENV: test
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run check:workers
+      - run: npm run check:imports
+      - run: npm run validate:deployment
+      - run: npm run check:artifacts
+      - run: npm audit --include=dev --include=optional
+      - run: npm audit --omit=dev

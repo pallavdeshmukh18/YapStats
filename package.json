@@ -24,7 +24,8 @@
     "validate:deployment": "node scripts/validate-deployment.mjs",
     "check:artifacts": "node scripts/check-artifacts.mjs",
     "vercel:build": "npx --yes vercel@68.6.0 build",
-    "validate": "npm test && npm run lint && npm run typecheck && npm run build && npm run check:workers && npm run check:imports && npm run validate:deployment && npm run check:artifacts",
-    "lint:deployment": "node scripts/lint-deployment.mjs"
+    "validate": "npm run check:native-lock && npm test && npm run lint && npm run typecheck && npm run build && npm run check:workers && npm run check:imports && npm run validate:deployment && npm run check:artifacts",
+    "lint:deployment": "node scripts/lint-deployment.mjs",
+    "check:native-lock": "node scripts/check-native-lock.mjs"
   }
 }
