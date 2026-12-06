@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>YapStats — local browser QA</title>
+    <style>
+      body {
+        font: 16px/1.6 system-ui;
+        background: #101010;
+        color: #f5f5f5;
+        margin: 30px;
+      }
+      button,
+      a {
+        display: inline-block;
+        background: #c4f82a;
+        color: #101010;
+        border: 0;
+        border-radius: 5px;
+        padding: 14px;
+        margin: 8px 8px 8px 0;
+        font: inherit;
+        cursor: pointer;
+      }
+      pre {
+        white-space: pre-wrap;
+        font: 14px/1.8 monospace;
+        border: 1px solid #444;
+        padding: 20px;
+      }
+      iframe {
+        display: block;
+        background: #101010;
+        border: 1px solid #555;
+        height: 760px;
+        max-width: 100%;
+        resize: both;
+      }
+      p {
+        color: #aaa;
+      }
+      output {
+        display: block;
+        color: #c4f82a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Local browser QA · synthetic data only</h1>
+    <p>
+      Development-only harness. No private exports, backend requests, or
+      persistence. Generation is excluded from job timings.
+    </p>
+    <button id="profile">Run worker & render profile</button
+    ><button id="phone">Phone · 390 px</button
+    ><button id="tablet">Tablet · 768 px</button
+    ><button id="desktop">Desktop · 1280 px</button
+    ><button id="import">Show import</button
+    ><button id="home">Show landing</button
+    ><button id="layout">Inspect layout bounds</button
+    ><output id="status" aria-live="polite">Ready.</output>
+    <div id="results">No measurements yet.</div>
+    <iframe
+      id="preview"
+      title="Responsive YapStats preview"
+      src="/"
+      style="width: 390px"
+    ></iframe>
+    <script type="module" src="./processing.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "yapstats",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": "22.x",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:frontend": "npm run dev --workspace frontend --",
+    "dev:backend": "npm run dev --workspace backend --",
+    "build": "npm run build --workspace frontend",
+    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces && npm run lint:deployment",
+    "typecheck": "npm exec --workspace frontend -- tsc -b && npm run check --workspace backend && node --check api/index.js",
+    "check:workers": "npm run check:workers --workspace frontend",
+    "check:imports": "npm run check:imports --workspace frontend",
+    "validate:deployment": "node scripts/validate-deployment.mjs",
+    "check:artifacts": "node scripts/check-artifacts.mjs",
+    "vercel:build": "npx --yes vercel@68.6.0 build",
+    "validate": "npm test && npm run lint && npm run typecheck && npm run build && npm run check:workers && npm run check:imports && npm run validate:deployment && npm run check:artifacts",
+    "lint:deployment": "node scripts/lint-deployment.mjs"
+  }
+}

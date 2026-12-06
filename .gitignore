@@ -1,0 +1,27 @@
+# Private WhatsApp chat exports
+/personal.txt
+/group.txt
+
+# Root workspace dependencies and local build/deployment artifacts
+/node_modules/
+/.vercel/
+/.env
+/.env.*
+!/.env.example
+/coverage/
+
+# Shared workspace privacy/build exclusions (retain empty environment templates).
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/coverage/
+**/.env
+**/.env.*
+!**/.env.example
+**/*.tsbuildinfo
+**/.DS_Store
+**/*.log
+# Unclassified exports must not be added from the repository root.
+/*.txt
+/*.zip
+/*.csv

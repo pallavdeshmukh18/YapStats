@@ -1,0 +1,3 @@
+# Parser fixtures intentionally contain mixed line endings; preserve their exact bytes.
+frontend/src/features/chat/__fixtures__/*.txt -text whitespace=cr-at-eol
+frontend/src/features/chat/__fixtures__/**/*.txt -text whitespace=cr-at-eol

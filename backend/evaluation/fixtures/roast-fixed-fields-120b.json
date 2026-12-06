@@ -1,0 +1,18 @@
+{
+  "opening": {
+    "setup": "Imagine a grand stage where the conversation rolls out like a parade of mismatched costumes, each speaker stepping onto a squeaky wooden plank that insists on echoing every misplaced rhyme.",
+    "callback": "In roast terms, the dialogue pirouettes like a clumsy ballerina in oversized shoes, tripping over its own flourish while the audience pretends the missteps are avant‑garde."
+  },
+  "participant_1": {
+    "setup": "Imagine a lone performer juggling invisible rubber chickens, each toss accompanied by a dramatic sigh that sounds like a wind-up toy winding down in a dusty attic of forgotten applause.",
+    "callback": "In roast terms, the act flutters like a startled moth trapped in a glitter‑capped cage, fluttering for attention while the spotlight mocks its desperate pirouette."
+  },
+  "participant_2": {
+    "setup": "Imagine a second act arriving on a rickety carousel, the horse squeaking protest as the rider delivers lines that wobble like a loose tooth in a candy shop during a thunderstorm.",
+    "callback": "In roast terms, the performance spins like a tilted record, each spin trying to find rhythm while the crowd hears only the creak of ambition scraping against absurdity."
+  },
+  "closing": {
+    "setup": "Imagine the curtain falling on a stage littered with confetti made of stale jokes, the lights dimming to a glow that suggests the audience has finally learned to clap with a hint of irony.",
+    "callback": "In roast terms, the finale bows like a weary actor bowing to an empty hall, the applause echoing as a polite reminder that the show survived despite its own theatrical wobble."
+  }
+}

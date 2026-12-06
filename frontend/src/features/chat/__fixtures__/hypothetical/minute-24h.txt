@@ -1,0 +1,2 @@
+[17/02/2026, 23:15] Aster: Future minute precision fixture.
+[17/02/2026, 23:16] Birch: No seconds are encoded here.

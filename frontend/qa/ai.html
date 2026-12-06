@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>YapStats Phase 6 · synthetic mocked UI</title>
+    <style>
+      body {
+        background: #151515;
+        color: #eee;
+        font: 16px system-ui;
+        padding: 20px;
+      }
+      button {
+        font: inherit;
+        padding: 12px;
+        margin: 6px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      iframe {
+        width: 1280px;
+        max-width: 100%;
+        height: 1000px;
+        border: 1px solid #555;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Phase 6 · mocked browser verification</h1>
+    <p>
+      Synthetic report only. This frame intercepts its own AI fetches with
+      labeled mock responses. No live provider calls.
+    </p>
+    <button id="desktop">Desktop 1280</button
+    ><button id="phone">Phone 390</button
+    ><button id="inspect">Inspect layout and privacy</button>
+    <button id="disable">Mock release: disable Summary</button>
+    <pre id="out">Ready.</pre>
+    <iframe
+      id="frame"
+      title="Actual YapAI route with mocked network"
+      src="./ai-frame.html"
+    ></iframe>
+    <script type="module" src="./ai.ts"></script>
+  </body>
+</html>

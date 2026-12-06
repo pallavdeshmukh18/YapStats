@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>YapStats Phase 5 · synthetic QA</title>
+    <style>
+      body {
+        background: #151515;
+        color: #eee;
+        font: 16px system-ui;
+        padding: 20px;
+      }
+      button,
+      select {
+        font: inherit;
+        padding: 12px;
+        margin: 5px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      iframe {
+        display: block;
+        border: 1px solid #555;
+        width: 1280px;
+        height: 1000px;
+        max-width: 100%;
+      }
+      #images {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
+      #images img {
+        max-width: 270px;
+        height: auto;
+        align-self: start;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Phase 5 · synthetic-only browser QA</h1>
+    <p>
+      No private exports. Actual worker, routes, Canvas exports and local fonts.
+    </p>
+    <button id="personal">Personal · 10k</button
+    ><button id="group">Group · 100k / 500 labels</button
+    ><select id="route" aria-label="Preview route">
+      <option value="awards">Awards</option>
+      <option value="wrapped">Wrapped</option>
+      <option value="cards">Cards</option></select
+    ><button id="desktop">Desktop 1280</button
+    ><button id="phone">Phone 390</button
+    ><button id="exports">Generate PNG verification set</button>
+    <div id="output" role="status">Ready.</div>
+    <div id="images"></div>
+    <iframe
+      id="frame"
+      title="Actual Phase 5 route"
+      src="./celebrate-frame.html"
+    ></iframe>
+    <script type="module" src="./celebrate.ts"></script>
+  </body>
+</html>

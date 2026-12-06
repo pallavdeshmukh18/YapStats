@@ -1,0 +1,8 @@
+[18/02/26, 2:00:00 PM] Cedar - Lab: Fictional group event fixture begins.
+[18/02/26, 2:01:00 PM] Dune (Design): This file describes future compatibility.
+[18/02/26, 2:02:00 PM] Cedar - Lab added Elm.Team
+[18/02/26, 2:03:00 PM] Elm.Team left
+[18/02/26, 2:04:00 PM] Cedar - Lab changed the group description
+[18/02/26, 2:05:00 PM] Messages and calls are end-to-end encrypted.
+[18/02/26, 2:06:00 PM] Cedar - Lab made Dune (Design) an admin
+[18/02/26, 2:07:00 PM] Cedar - Lab removed Elm.Team
