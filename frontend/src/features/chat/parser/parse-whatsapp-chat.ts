@@ -1,3 +1,4 @@
+import { androidEvent } from './android-events'
 import { DEFAULT_PARSER_OPTIONS, CONTRACT_VERSION, PARSER_VERSION, SOURCE_FORMAT_IDS } from '../constants/parser.constants'
 import type {
   ConfirmationRequirement, Conversation, ConversationId, DiagnosticId, FatalDiagnostic,
@@ -16,7 +17,6 @@ import { scanSource } from './scanner'
 import { parseTimestamp, resolveDates } from './timestamps'
 
 let nextImportId = 0
-const FORMAT = SOURCE_FORMAT_IDS.BRACKETED_NUMERIC_12H_SECONDS
 const UNINSPECTED_ATTRIBUTES = { url: 'not-inspected', emoji: 'not-inspected', editedIndicator: 'not-inspected' } as const
 
 function nonempty<T>(values: readonly T[]): values is NonEmptyReadonlyArray<T> { return values.length > 0 }
@@ -62,6 +62,14 @@ export function parseWhatsAppChat(
   if (scan.containsNull) return failure('UNSUPPORTED_ENCODING', { ...notInspected, reason: 'not-decoded' })
   if (!scan.hasNonWhitespace) return failure('EMPTY_IMPORT', { ...notInspected, reason: 'not-inspected' })
   if (!scan.records.some(record => record.header) || scan.records.some(record => record.unsupported)) return failure('UNSUPPORTED_FORMAT', notInspected)
+
+  const headers = scan.records.flatMap(record => record.header ? [record.header] : [])
+  const firstHeader = headers[0]
+  const FORMAT = firstHeader.format === 'android' ? SOURCE_FORMAT_IDS.ANDROID_NUMERIC : SOURCE_FORMAT_IDS.BRACKETED_NUMERIC_12H_SECONDS
+  if (headers.some(header => header.format !== firstHeader.format || header.yearDigits !== firstHeader.yearDigits
+    || (header.seconds === null) !== (firstHeader.seconds === null) || (header.meridiem === null) !== (firstHeader.meridiem === null))
+    || (options.format !== 'auto' && options.format !== FORMAT)
+    || (options.timeConvention !== 'auto' && options.timeConvention !== (firstHeader.meridiem ? '12-hour' : '24-hour'))) return failure('UNSUPPORTED_FORMAT', notInspected)
 
   const diagnostics = new Diagnostics()
   const confirmations: ConfirmationRequirement[] = []
@@ -116,15 +124,10 @@ export function parseWhatsAppChat(
         attributes: { ...UNINSPECTED_ATTRIBUTES },
       }
     } else {
-      const sender = resolveSender(record.header.body, labels)
+      const sender = record.header.format === 'android' && androidEvent(record.header.body)
+        ? { status: 'absent' as const } : resolveSender(record.header.body, labels)
       if (sender.status === 'ambiguous') {
-        const diagnosticId = diagnostics.add('AMBIGUOUS_SENDER_DELIMITER', location)
-        const prefixLength = record.firstLine.length - record.header.body.length
-        const candidateSpans = sender.candidates.map(span => ({ start: span.start + prefixLength, end: span.end + prefixLength }))
-        confirmations.push({
-          kind: 'sender-delimiter', diagnosticId, recordIndex,
-          candidateSenderSpans: [candidateSpans[0], ...candidateSpans.slice(1)],
-        })
+        const diagnosticId = diagnostics.add('AMBIGUOUS_SENDER_DELIMITER', { ...location, metadata: { candidateCount: sender.candidates.length } })
         diagnosticIds.push(diagnosticId, diagnostics.aggregate('UNKNOWN_RECORD'))
         message = {
           ...base, category: 'unknown', classification: { status: 'unresolved', reason: 'ambiguous-sender' },
@@ -135,7 +138,7 @@ export function parseWhatsAppChat(
         const participant = sender.status === 'resolved' ? participants.get(sender.label) : null
         const firstBody = sender.status === 'resolved' ? record.header.body.slice(sender.bodyStart) : record.header.body
         const body = [firstBody, ...record.lines].join('\n')
-        const classified = classifyBody(body, participant !== null, record.header.leadingMark)
+        const classified = classifyBody(body, participant !== null, record.header.leadingMark, record.header.format === 'android')
         if (classified.category === 'participant-message' && participant) message = {
           ...base, category: 'participant-message', participantId: participant.id,
           classification: { status: 'recognized', basis: 'sender-envelope' },
@@ -193,11 +196,14 @@ export function parseWhatsAppChat(
     status: 'available', earliest: firstLocal, latest: lastLocal,
     coverage: validTimestamps === messages.length ? 'all-records' : 'valid-timestamps-only',
   } : { status: 'none', reason: 'no-valid-timestamps' }
-  const format: SourceFormatMetadata = dates.conventions.length === 1 && options.twoDigitYear.mode === 'confirmed-century' ? {
-    status: 'identified', id: FORMAT, timestampGrammar: dates.conventions[0] === 'DMY'
-      ? '[DD/MM/YY, h:mm:ss<U+202F>AM|PM]' : '[MM/DD/YY, h:mm:ss<U+202F>AM|PM]',
-    dateConvention: dates.conventions[0], timeConvention: '12-hour', timestampPrecision: 'second',
-    yearResolution: { kind: 'confirmed-century', century: options.twoDigitYear.century },
+  const format: SourceFormatMetadata = dates.conventions.length === 1 && (firstHeader.yearDigits === 4 || options.twoDigitYear.mode === 'confirmed-century') ? {
+    status: 'identified', id: FORMAT, timestampGrammar: firstHeader.format === 'android'
+      ? `${dates.conventions[0]}, ${firstHeader.meridiem ? '12-hour' : '24-hour'}, ${firstHeader.seconds === null ? 'minute' : 'second'} - body`
+      : dates.conventions[0] === 'DMY' ? '[DD/MM/YY, h:mm:ss<U+202F>AM|PM]' : '[MM/DD/YY, h:mm:ss<U+202F>AM|PM]',
+    dateConvention: dates.conventions[0], timeConvention: firstHeader.meridiem ? '12-hour' : '24-hour',
+    timestampPrecision: firstHeader.seconds === null ? 'minute' : 'second',
+    yearResolution: firstHeader.yearDigits === 4 ? { kind: 'four-digit-source' }
+      : { kind: 'confirmed-century', century: options.twoDigitYear.mode === 'confirmed-century' ? options.twoDigitYear.century : 0 },
   } : { status: 'unresolved', candidates: [FORMAT] }
   const conversation: Conversation = {
     id: source.conversationId ?? `conversation:import-${nextImportId++}` as ConversationId,

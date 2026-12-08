@@ -8,7 +8,7 @@ describe('input and profile validation', () => {
   it.each(['', ' \n\r\n\t'])('rejects empty input', input => {
     expect(codes(parseWhatsAppChat(input, OPTIONS))).toEqual(['EMPTY_IMPORT'])
   })
-  it.each(['ordinary text', '[17/02/2026, 23:15] Aster: unsupported', '17/02/26, 9:00 AM - Aster: unsupported'])('rejects unsupported grammar', input => {
+  it.each(['ordinary text', '[17/02/2026, 23:15] Aster: unsupported'])('rejects unsupported grammar', input => {
     expect(codes(parseWhatsAppChat(input, OPTIONS))).toEqual(['UNSUPPORTED_FORMAT'])
   })
   it('rejects mixed formats rather than absorbing foreign headers', () => {
@@ -74,16 +74,15 @@ describe('source preservation and participant boundaries', () => {
     expect(conversation(result).messages[1]).toMatchObject({ category: 'unknown', timestamp: { status: 'missing' }, content: { scope: 'unresolved-record' } })
     expect(validateParseResult(result)).toBe(true)
   })
-  it('does not guess a new colon-bearing label; confirmation spans address retained text', () => {
+  it('preserves a new colon-bearing label as an unattributed record with a non-blocking warning', () => {
     const result = parseWhatsAppChat(header('Fable: Lab: Example.'), OPTIONS)
-    expect(result.status).toBe('requires-confirmation')
+    expect(result.status).toBe('success-with-warnings')
     const value = conversation(result)
     expect(value.participants).toHaveLength(0)
-    expect(value.messages[0].category).toBe('unknown')
-    if (result.status !== 'requires-confirmation') throw new Error('Expected confirmation')
-    const requirement = result.confirmations.find(item => item.kind === 'sender-delimiter')
-    if (!requirement || requirement.kind !== 'sender-delimiter') throw new Error('Expected sender boundary')
-    expect(requirement.candidateSenderSpans.map(span => value.messages[0].content.text.slice(span.start, span.end))).toEqual(['Fable', 'Fable: Lab'])
+    expect(value.messages[0]).toMatchObject({ category: 'unknown', classification: { reason: 'ambiguous-sender' }, content: { text: header('Fable: Lab: Example.') } })
+    expect(value.messages[0]).not.toHaveProperty('participantId')
+    expect(result.diagnostics.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'AMBIGUOUS_SENDER_DELIMITER', metadata: { candidateCount: 2 } })]))
+    expect(result.diagnostics.ambiguities).toEqual([])
   })
   it('preserves punctuation without merging similar labels', () => {
     const text = [header('Cedar - Lab: First.'), header('Cedar-Lab: Second.'), header('Cedar - Lab: Text: with: colons.')].join('\n')
@@ -160,7 +159,7 @@ describe('adversarial synthetic regressions', () => {
   })
   it('handles many delimiter candidates without inventing a sender', () => {
     const result = parseWhatsAppChat(header('Fable: ' + 'segment: '.repeat(3000) + 'end'), OPTIONS)
-    expect(result.status).toBe('requires-confirmation')
+    expect(result.status).toBe('success-with-warnings')
     expect(conversation(result).participants).toHaveLength(0)
     expect(validateParseResult(result)).toBe(true)
   })

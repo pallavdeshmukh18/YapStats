@@ -15,7 +15,7 @@ export const DIAGNOSTIC_DEFINITIONS = {
   DUPLICATE_LOOKING_RECORD: { severity: 'info', kind: 'anomaly', description: 'Repeated-looking records were preserved.' },
   UNKNOWN_RECORD: { severity: 'error', kind: 'recoverable', description: 'A record could not be classified safely and was preserved.' },
   UNASSIGNED_SOURCE_LINE: { severity: 'error', kind: 'recoverable', description: 'Source lines could not be assigned to a record and were preserved.' },
-  AMBIGUOUS_SENDER_DELIMITER: { severity: 'warning', kind: 'ambiguity', description: 'A sender boundary requires confirmation.' },
+  AMBIGUOUS_SENDER_DELIMITER: { severity: 'warning', kind: 'unsupported-content', description: 'An ambiguous sender record was preserved without attribution and excluded from analytics. You can continue.' },
   AMBIGUOUS_RECORD_BOUNDARY: { severity: 'warning', kind: 'ambiguity', description: 'A record boundary requires confirmation.' },
   UNKNOWN_MEDIA_PLACEHOLDER: { severity: 'warning', kind: 'unsupported-content', description: 'A media placeholder has an unrecognized subtype.' },
   CONVERSATION_TYPE_UNCONFIRMED: { severity: 'info', kind: 'limitation', description: 'Conversation type has not been confirmed.' },

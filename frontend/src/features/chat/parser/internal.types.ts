@@ -7,8 +7,10 @@ export interface Header {
   readonly year: number
   readonly hour: number
   readonly minute: number
-  readonly seconds: number
-  readonly meridiem: 'AM' | 'PM'
+  readonly seconds: number | null
+  readonly yearDigits: 2 | 4
+  readonly format: 'ios' | 'android'
+  readonly meridiem: 'AM' | 'PM' | null
   readonly body: string
   readonly leadingMark: boolean
 }

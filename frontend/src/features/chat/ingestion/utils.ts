@@ -1,3 +1,4 @@
+import { parseHeader } from '../parser/scanner'
 import { IMPORT_MESSAGES } from './types'
 import type { ImportCode, ImportControl, ImportDiagnostic, ImportInput, ImportLimits } from './types'
 
@@ -26,7 +27,14 @@ export function decodeText(bytes: Uint8Array): string {
 }
 // Header evidence only; actual segmentation/calendar/sender validation stays in the parser.
 export function hasChatHeader(text: string): boolean {
-  return /(?:^|[\r\n])\uFEFF?\u200e?\[\d{2}\/\d{2}\/\d{2}, \d{1,2}:\d{2}:\d{2}\u202f(?:AM|PM)\] /u.test(text)
+  // Reuse the parser's grammar for both TXT preflight and ZIP candidate selection.
+  // Stop at the first header without allocating a full-file line array.
+  const lines = /[^\r\n]+/gu
+  let line: RegExpExecArray | null
+  while ((line = lines.exec(text))) {
+    if (parseHeader(line.index === 0 ? line[0].replace(/^\uFEFF/u, '') : line[0])) return true
+  }
+  return false
 }
 
 /** File/Blob also have a bytes() method; only a Uint8Array property is a byte payload. */

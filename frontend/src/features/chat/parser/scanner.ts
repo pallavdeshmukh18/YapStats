@@ -1,18 +1,32 @@
 import type { DraftRecord, Header, ScanResult } from './internal.types'
 
 // Only known STRUCTURAL positions are normalized; body Unicode is never stripped.
-const HEADER = /^(\u200e?)(\[(\d{2})\/(\d{2})\/(\d{2}), (\d{1,2}):(\d{2}):(\d{2})\u202f(AM|PM)\]) (.*)$/
-const BRACKETED_CANDIDATE = /^\u200e?\[\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},? \d{1,2}:/
-const OTHER_HEADER = /^\u200e?(?:\[\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},? \d{1,2}:\d{2}[^\n]*\] |\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},? \d{1,2}:\d{2}[^\n]* - )/
+// Android's hyphen envelope and iOS's brackets are structural profiles, not proof
+// of the exporting device. Preserve original timestamp lexemes and body Unicode.
+const IOS = /^([\u200e\u200f]*)(\[(\d{2})\/(\d{2})\/(\d{2}), (\d{1,2}):(\d{2}):(\d{2})[ \u00a0\u202f]*([ap]m)\]) (.*)$/i
+const ANDROID = /^([\u200e\u200f]*)(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}),[ \u00a0\u202f]+\d{1,2}:\d{2}(?::\d{2})?[ \u00a0\u202f]*(?:[ap]m)?)[ \u00a0\u202f]+-[ \u00a0\u202f](.*)$/i
+const ANDROID_TIME = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2}),[ \u00a0\u202f]+(\d{1,2}):(\d{2})(?::(\d{2}))?[ \u00a0\u202f]*([ap]m)?$/i
+const BRACKETED_CANDIDATE = /^[\u200e\u200f]*\[\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},? \d{1,2}:/
+const UNBRACKETED_CANDIDATE = /^[\u200e\u200f]*\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}),[ \u00a0\u202f]+\d{1,2}:/
+const OTHER_HEADER = /^[\u200e\u200f]*(?:\[\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},? \d{1,2}:\d{2}[^\n]*\] |\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},? \d{1,2}:\d{2}[^\n]* - )/
 
 export function parseHeader(line: string): Header | null {
-  const match = HEADER.exec(line)
-  if (!match) return null
+  const ios = IOS.exec(line)
+  if (ios) return {
+    originalText: ios[2], first: Number(ios[3]), second: Number(ios[4]),
+    year: Number(ios[5]), yearDigits: 2, format: 'ios', hour: Number(ios[6]), minute: Number(ios[7]),
+    seconds: Number(ios[8]), meridiem: ios[9].toUpperCase() as 'AM' | 'PM',
+    body: ios[10], leadingMark: ios[1].includes('\u200e'),
+  }
+  const android = ANDROID.exec(line)
+  if (!android) return null
+  const parts = ANDROID_TIME.exec(android[2])!
   return {
-    originalText: match[2], first: Number(match[3]), second: Number(match[4]),
-    year: Number(match[5]), hour: Number(match[6]), minute: Number(match[7]),
-    seconds: Number(match[8]), meridiem: match[9] as 'AM' | 'PM',
-    body: match[10], leadingMark: match[1] === '\u200e',
+    originalText: android[2], first: Number(parts[1]), second: Number(parts[2]),
+    year: Number(parts[3]), yearDigits: parts[3].length as 2 | 4, format: 'android',
+    hour: Number(parts[4]), minute: Number(parts[5]), seconds: parts[6] === undefined ? null : Number(parts[6]),
+    meridiem: parts[7] ? parts[7].toUpperCase() as 'AM' | 'PM' : null,
+    body: android[3], leadingMark: android[1].includes('\u200e'),
   }
 }
 
@@ -39,7 +53,7 @@ export function scanSource(text: string): ScanResult {
     const value = physicalLines === 1 && raw.startsWith('\uFEFF') ? raw.slice(1) : raw
     const header = parseHeader(value)
     const unsupported = !header && OTHER_HEADER.test(value)
-    const candidate = !!header || unsupported || BRACKETED_CANDIDATE.test(value)
+    const candidate = !!header || unsupported || BRACKETED_CANDIDATE.test(value) || UNBRACKETED_CANDIDATE.test(value)
     if (candidate) {
       flush()
       current = { firstLine: raw, header, unsupported, lines: [], start: physicalLines, end: physicalLines }

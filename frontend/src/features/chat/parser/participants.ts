@@ -1,3 +1,4 @@
+import { androidEvent } from './android-events'
 import type { ContentSpan, Participant } from '../types'
 import type { DraftRecord, SenderResolution } from './internal.types'
 
@@ -27,17 +28,17 @@ export class SenderLabels {
     node.terminal = true
   }
 
-  longestPrefix(body: string): number | null {
+  matchingPrefixes(body: string): number[] {
     let node = this.root
-    let best: number | null = null
+    const matches: number[] = []
     for (let i = 0; i < body.length; i++) {
       const next = node.children.get(body[i])
       if (!next) break
       node = next
       const end = i + 1
-      if (node.terminal && body[end] === ':' && (end + 1 === body.length || body[end + 1] === ' ')) best = end
+      if (node.terminal && body[end] === ':' && (end + 1 === body.length || body[end + 1] === ' ')) matches.push(end)
     }
-    return best
+    return matches
   }
 }
 
@@ -46,6 +47,7 @@ export function discoverLabels(records: readonly DraftRecord[]): SenderLabels {
   const labels = new SenderLabels()
   for (const record of records) {
     if (!record.header) continue
+    if (record.header.format === 'android' && androidEvent(record.header.body)) continue
     const body = record.header.body
     const first = body.indexOf(': ')
     // A terminal colon after a ': ' delimiter is body text, e.g. a checklist heading.
@@ -58,8 +60,12 @@ export function discoverLabels(records: readonly DraftRecord[]): SenderLabels {
 }
 
 export function resolveSender(body: string, labels: SenderLabels): SenderResolution {
-  const best = labels.longestPrefix(body)
-  if (best !== null) return {
+  const matches = labels.matchingPrefixes(body)
+  if (matches.length > 1) return { status: 'ambiguous', candidates: [
+    { start: 0, end: matches[0] }, ...matches.slice(1).map(end => ({ start: 0, end })),
+  ] }
+  const best = matches[0]
+  if (best !== undefined) return {
     status: 'resolved', label: body.slice(0, best), bodyStart: best + (body[best + 1] === ' ' ? 2 : 1),
   }
   // Numeric spans only: do not repeatedly copy/scan growing potential label strings.

@@ -14,17 +14,19 @@ export interface DateResolution {
 }
 
 function clockValid(header: Header): boolean {
-  return header.hour >= 1 && header.hour <= 12 && header.minute <= 59 && header.seconds <= 59
+  return (header.meridiem ? header.hour >= 1 && header.hour <= 12 : header.hour >= 0 && header.hour <= 23)
+    && header.minute <= 59 && (header.seconds === null || header.seconds <= 59)
 }
 
 export function candidate(header: Header, order: SupportedDateConvention, century: number): LocalDateTime | null {
-  const year = century + header.year
+  const year = header.yearDigits === 4 ? header.year : century + header.year
   const month = order === 'DMY' ? header.second : header.first
   const day = order === 'DMY' ? header.first : header.second
   if (!clockValid(header) || !isValidDate(year, month, day)) return null
   return {
     date: { year, month, day },
-    time: { hour: header.hour % 12 + (header.meridiem === 'PM' ? 12 : 0), minute: header.minute, second: header.seconds, precision: 'second' },
+    time: { hour: header.meridiem ? header.hour % 12 + (header.meridiem === 'PM' ? 12 : 0) : header.hour, minute: header.minute,
+      ...(header.seconds === null ? { precision: 'minute' as const } : { second: header.seconds, precision: 'second' as const }) },
   }
 }
 
@@ -40,14 +42,14 @@ export function resolveDates(records: readonly DraftRecord[], options: ParserOpt
     if (!record.header) continue
     const dmy = candidate(record.header, 'DMY', century)
     const mdy = candidate(record.header, 'MDY', century)
-    if (dmy || mdy) { possible = true; yearToConfirm ??= record.header.year }
+    if (dmy || mdy) { possible = true; if (record.header.yearDigits === 2) yearToConfirm ??= record.header.year }
     if (dmy && !mdy) dmyOnly = true
     if (mdy && !dmy) mdyOnly = true
   }
   const override = options.dateConvention === 'DMY' || options.dateConvention === 'MDY' ? options.dateConvention : null
   const conventions: readonly SupportedDateConvention[] = override ? [override]
     : dmyOnly && !mdyOnly ? ['DMY'] : mdyOnly && !dmyOnly ? ['MDY'] : possible ? ['DMY', 'MDY'] : []
-  return { conventions, needsCentury: possible && options.twoDigitYear.mode === 'require-confirmation', yearToConfirm }
+  return { conventions, needsCentury: yearToConfirm !== null && options.twoDigitYear.mode === 'require-confirmation', yearToConfirm }
 }
 
 function context(local: LocalDateTime, options: ParserOptions): TimeContext {
@@ -58,15 +60,17 @@ function context(local: LocalDateTime, options: ParserOptions): TimeContext {
     status: 'known', timezone,
     instant: {
       status: 'resolved', utcOffsetMinutes: timezone.offsetMinutes,
-      value: { precision: 'second', epochMilliseconds: (localSeconds(local) - timezone.offsetMinutes * 60) * 1000 },
+      value: local.time.precision === 'second'
+        ? { precision: 'second', epochMilliseconds: (localSeconds(local) - timezone.offsetMinutes * 60) * 1000 }
+        : { precision: 'minute', startEpochMilliseconds: (localSeconds(local) - timezone.offsetMinutes * 60) * 1000, endEpochMillisecondsExclusive: (localSeconds(local) - timezone.offsetMinutes * 60) * 1000 + 60000 },
     },
   }
 }
 
 export function parseTimestamp(header: Header | null, dates: DateResolution, options: ParserOptions): MessageTimestamp {
   if (!header) return { status: 'missing' }
-  if (options.twoDigitYear.mode !== 'confirmed-century') return { status: 'invalid', originalText: header.originalText }
-  const { century } = options.twoDigitYear
+  if (header.yearDigits === 2 && options.twoDigitYear.mode !== 'confirmed-century') return { status: 'invalid', originalText: header.originalText }
+  const century = options.twoDigitYear.mode === 'confirmed-century' ? options.twoDigitYear.century : 0
   const locals = dates.conventions.flatMap(order => {
     const local = candidate(header, order, century)
     return local ? [local] : []

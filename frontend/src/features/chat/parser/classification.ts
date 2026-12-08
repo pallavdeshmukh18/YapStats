@@ -1,3 +1,4 @@
+import { androidEvent } from './android-events'
 import type { ContentExclusion, MediaType, MessageAttributes, MessageContent, ParticipantPayload, SystemEvent } from '../types'
 
 const TYPED_MEDIA: Readonly<Record<string, MediaType>> = {
@@ -32,7 +33,7 @@ function visibleText(text: string, exclusions: readonly ContentExclusion[]): str
 }
 
 /** Templates establish origin/type; ordinary occurrences of reserved words do not. */
-export function classifyBody(text: string, attributed: boolean, mediaEnvelope = false): BodyClassification {
+export function classifyBody(text: string, attributed: boolean, mediaEnvelope = false, android = false): BodyClassification {
   const exclusions: ContentExclusion[] = []
   const edited = EDITED.exec(text)
   const bodyEnd = edited?.index ?? text.length
@@ -41,8 +42,13 @@ export function classifyBody(text: string, attributed: boolean, mediaEnvelope = 
   let result: Omit<Extract<BodyClassification, { category: 'participant-message' }>, 'content' | 'attributes'>
     | Omit<Extract<BodyClassification, { category: 'system-event' }>, 'content' | 'attributes'>
     | Omit<Extract<BodyClassification, { category: 'unknown' }>, 'content' | 'attributes'>
+  const deleted = DELETED.test(clean) || (android && /^(?:You deleted this message|This message was deleted)$/.test(clean))
   const call = CALL.exec(clean)
-  if ((call || DELETED.test(clean)) && edited) {
+  const event = android && !attributed ? androidEvent(text) : null
+  if (event) {
+    result = { category: 'system-event', event: { type: event } }
+    exclusions.push({ span: { start: 0, end: text.length }, reason: 'event-template' })
+  } else if ((call || deleted) && edited) {
     result = { category: 'unknown', unknownMedia: false }
     exclusions.push({ span: { start: edited.index, end: text.length }, reason: 'edited-indicator' })
   } else if (call) {
@@ -50,7 +56,7 @@ export function classifyBody(text: string, attributed: boolean, mediaEnvelope = 
     exclusions.push({ span: { start: 0, end: text.length }, reason: 'event-template' })
   } else if (!attributed) {
     result = { category: 'unknown', unknownMedia: false }
-  } else if (DELETED.test(clean) && !edited) {
+  } else if (deleted && !edited) {
     result = { category: 'participant-message', payload: { kind: 'deleted' } }
     exclusions.push({ span: { start: 0, end: text.length }, reason: 'deleted-placeholder' })
   } else {
@@ -61,7 +67,11 @@ export function classifyBody(text: string, attributed: boolean, mediaEnvelope = 
     for (const line of semantic.split('\n')) {
       const trimmedEnd = line.replace(/\s+$/u, '')
       const match = /\u200e?\b(image|video|audio|video note|sticker|GIF|document) omitted\u200e?$/u.exec(trimmedEnd)
-      if (match) {
+      if (android && withoutMarks(trimmedEnd).trim() === '<Media omitted>') {
+        if (media && media !== 'unspecified') unknownMedia = true
+        media = 'unspecified'
+        exclusions.push({ span: { start: offset, end: offset + trimmedEnd.length }, reason: 'media-placeholder' })
+      } else if (match) {
         const markerStart = match.index
         const prefix = trimmedEnd.slice(0, markerStart)
         const type = TYPED_MEDIA[match[1]]

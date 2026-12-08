@@ -59,6 +59,12 @@ export default function Overview() {
             : "A little perspective on all those “one last messages”. These numbers describe your export."
         }
       />
+      {notices.filter((notice) => notice.code === "UNRESOLVED_SENDERS").map((notice) => (
+        <div key={notice.code} role="status" className="notice">
+          {notice.count} records have unresolved sender boundaries. They were preserved
+          without attribution and excluded from analytics. You can continue exploring.
+        </div>
+      ))}
       <div className="dashboard-bento">
         <section className="bento-hero">
           <div className="eyebrow">

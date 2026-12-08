@@ -245,3 +245,12 @@ describe("all Phase 4 routes", () => {
     expect(screen.getByText(/No exact turn gaps to chart/)).toBeInTheDocument();
   });
 });
+
+it('shows a non-blocking sender exclusion warning while overview analytics remain available', () => {
+  seed();
+  useAppStore.setState({ notices: [{ code: 'UNRESOLVED_SENDERS', message: 'Unresolved sender records excluded.', count: 2 }] });
+  mount('dashboard');
+  expect(screen.getByRole('status')).toHaveTextContent('2 records have unresolved sender boundaries');
+  expect(screen.getByRole('status')).toHaveTextContent('excluded from analytics');
+  expect(screen.getByText('Well, that was a lot of yap.')).toBeInTheDocument();
+});

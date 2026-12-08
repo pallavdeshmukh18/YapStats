@@ -8,14 +8,14 @@ const secrets = new Set(Object.entries(process.env).filter(([key, value]) => /(?
 for (const file of ['.env', '.env.local', 'backend/.env', 'backend/.env.local', 'frontend/.env', 'frontend/.env.local']) {
   if (fs.existsSync(file)) for (const [key, value] of Object.entries(dotenv.parse(fs.readFileSync(file)))) if (/(?:API_KEY|SECRET|PASSWORD|TOKEN)$/u.test(key) && value.length >= 8) secrets.add(value);
 }
-const hashes = new Set(['personal.txt', 'group.txt'].filter(f => fs.existsSync(f)).map(f => createHash('sha256').update(fs.readFileSync(f)).digest('hex')));
+const hashes = new Set(['personal.txt', 'group.txt', 'android_grp.txt'].filter(f => fs.existsSync(f)).map(f => createHash('sha256').update(fs.readFileSync(f)).digest('hex')));
 const bad = [], inspected = [];
 function walk(folder) {
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
     const file = path.join(folder, entry.name);
     if (entry.isSymbolicLink()) { const real = fs.realpathSync(file); if (!real.includes('node_modules')) bad.push(file + ' (unexpected symlink)'); continue; }
     if (entry.isDirectory()) { walk(file); continue; }
-    if (/(?:^|\/)(?:\.env[^/]*|personal\.txt|group\.txt|__tests__|__fixtures__|coverage)(?:\/|$)/u.test(file)) bad.push(file + ' (excluded source)');
+    if (/(?:^|\/)(?:\.env[^/]*|personal\.txt|group\.txt|android_grp\.txt|__tests__|__fixtures__|coverage)(?:\/|$)/u.test(file)) bad.push(file + ' (excluded source)');
     const bytes = fs.readFileSync(file);
     if (hashes.has(createHash('sha256').update(bytes).digest('hex')) || [...secrets].some(secret => bytes.includes(Buffer.from(secret)))) bad.push(file + ' (private content)');
     inspected.push(file);

@@ -80,6 +80,8 @@ export async function ingestChatFile(input: ImportInput, options: ImportOptions 
     if ((options.requireConversationTypeConfirmation ?? false) && (options.parser ?? DEFAULT_PARSER_OPTIONS).conversationType.mode !== 'confirmed') requirements.push({ kind: 'conversation-type', candidates: ['personal', 'group', 'unknown'] })
     if (requirements.length) return { status: 'requires-confirmation', parseResult, requirements: [requirements[0], ...requirements.slice(1)], diagnostics, conversationId }
     if (parseResult.status === 'requires-confirmation') throw new ImportFailure('INVARIANT_VIOLATION')
+    const unresolvedSenders = parseResult.diagnostics.warnings.filter(d => d.code === 'AMBIGUOUS_SENDER_DELIMITER').length
+    if (unresolvedSenders) diagnostics.push(diagnostic('UNRESOLVED_SENDERS', 'warning', unresolvedSenders))
     diagnostics.push(diagnostic('HISTORY_COVERAGE_UNKNOWN', 'warning'))
     progress('complete', 1, 1)
     return { status: 'success-with-warnings', parseResult, diagnostics, conversationId }

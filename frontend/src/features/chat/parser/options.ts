@@ -20,8 +20,8 @@ export function validateOptions(value: unknown, source: unknown): FatalDiagnosti
   if (typeof value.dateConvention !== 'string' || !['auto', ...DATE_CONVENTIONS].includes(value.dateConvention)
     || typeof value.timeConvention !== 'string' || !['auto', ...TIME_CONVENTIONS].includes(value.timeConvention)
     || typeof value.format !== 'string') return 'INVALID_INPUT'
-  if ((value.format !== 'auto' && value.format !== SOURCE_FORMAT_IDS.BRACKETED_NUMERIC_12H_SECONDS)
-    || value.dateConvention === 'YMD' || value.timeConvention === '24-hour') return 'UNSUPPORTED_FORMAT'
+  if ((value.format !== 'auto' && !Object.values(SOURCE_FORMAT_IDS).includes(value.format as typeof SOURCE_FORMAT_IDS[keyof typeof SOURCE_FORMAT_IDS]))
+    || value.dateConvention === 'YMD') return 'UNSUPPORTED_FORMAT'
   const year = value.twoDigitYear
   if (!object(year) || !['require-confirmation', 'confirmed-century'].includes(String(year.mode))) return 'INVALID_INPUT'
   if (year.mode === 'confirmed-century' && (typeof year.century !== 'number'

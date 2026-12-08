@@ -497,9 +497,9 @@ export function ImportPage() {
                       </Button>
                     </div>
                     <p className="small muted">
-                      Current support: bracketed numeric dates and 12-hour
-                      timestamps with seconds. Other formats are rejected, not
-                      approximated.
+                      Current support: numeric-date iOS and Android TXT exports,
+                      including Android minute timestamps, or a ZIP containing
+                      a supported TXT export.
                     </p>
                   </Card>
                 )}

@@ -122,7 +122,7 @@ export const FIXTURE_EXPECTATIONS = [
       twoDigitYear: { mode: 'confirmed-century', century: 2000 },
       conversationType: { mode: 'confirmed', value: 'unknown' },
     },
-    targetStatus: 'requires-confirmation',
+    targetStatus: 'success-with-warnings',
     diagnosticCodes: [
       'MISSING_TIMEZONE', 'UNASSIGNED_SOURCE_LINE', 'DUPLICATE_LOOKING_RECORD',
       'BACKWARD_TIMESTAMP', 'AMBIGUOUS_SENDER_DELIMITER', 'UNKNOWN_RECORD',

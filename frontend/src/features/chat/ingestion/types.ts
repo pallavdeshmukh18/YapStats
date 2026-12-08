@@ -13,6 +13,7 @@ export const IMPORT_MESSAGES = {
   UNSAFE_ARCHIVE_PATH: 'The archive contains an unsafe or duplicate path.',
   ARCHIVE_EXTRACTION_FAILED: 'A selected archive member could not be extracted safely.',
   UNRECOGNIZED_ARCHIVE_TEXT: 'Unrecognized or unsupported archive text files were skipped.',
+  UNRESOLVED_SENDERS: 'Some sender boundaries could not be resolved safely. These records are preserved without attribution and excluded from analytics. You can continue.',
   HISTORY_COVERAGE_UNKNOWN: 'An export does not establish the complete original conversation history.',
   CANCELLED: 'The import was cancelled.',
   INVARIANT_VIOLATION: 'The import result failed internal consistency validation.',
