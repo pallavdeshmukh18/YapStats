@@ -17,8 +17,11 @@ export function ExcerptEditor({ busy }: { busy: boolean }) {
           <span className="eyebrow">OPTIONAL · YOU CHOOSE WHAT LEAVES</span>
           <h3>Give the roast something to work with.</h3>
         </div>
-        <button className="button secondary" disabled={busy || state.excerpts.length >= 6}
-          onClick={() => state.editExcerpts([...state.excerpts, { participantId: r.participants[0].participantId, text: "" }])}>
+        <button className="button secondary" disabled={busy || state.excerpts.length >= 6 || !r.participants.length}
+          onClick={() => {
+            if (!r.participants.length) return;
+            state.editExcerpts([...state.excerpts, { participantId: r.participants[0].participantId, text: "" }]);
+          }}>
           Add an excerpt
         </button>
       </div>

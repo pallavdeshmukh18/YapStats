@@ -322,3 +322,14 @@ it("previews and separately consents to redacted samples, then renders developed
   expect(useAIStore.getState()).toMatchObject({ consent: false, shareExcerpts: false, cacheSize: 0, entries: {} });
   expect(screen.queryByRole("region", { name: "AI-generated result" })).not.toBeInTheDocument();
 });
+
+it("disables adding excerpts when a report has no participants", async () => {
+  const r = sample();
+  useAppStore.setState({ report: { ...r, participants: [] } });
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "YapRoast" }));
+  const add = screen.getByRole("button", { name: "Add an excerpt" });
+  expect(add).toBeDisabled();
+  expect(() => fireEvent.click(add)).not.toThrow();
+  expect(useAIStore.getState().excerpts).toEqual([]);
+});
