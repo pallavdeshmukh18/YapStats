@@ -15,7 +15,8 @@ function walk(folder) {
     const file = path.join(folder, entry.name);
     if (entry.isSymbolicLink()) { const real = fs.realpathSync(file); if (!real.includes('node_modules')) bad.push(file + ' (unexpected symlink)'); continue; }
     if (entry.isDirectory()) { walk(file); continue; }
-    if (/(?:^|\/)(?:\.env[^/]*|personal\.txt|group\.txt|android_grp\.txt|__tests__|__fixtures__|coverage)(?:\/|$)/u.test(file)) bad.push(file + ' (excluded source)');
+    const normalized = file.replaceAll('\\', '/');
+    if (/(?:^|\/)(?:\.env[^/]*|personal\.txt|group\.txt|android_grp\.txt|__tests__|__fixtures__|coverage)(?:\/|$)/u.test(normalized)) bad.push(file + ' (excluded source)');
     const bytes = fs.readFileSync(file);
     if (hashes.has(createHash('sha256').update(bytes).digest('hex')) || [...secrets].some(secret => bytes.includes(Buffer.from(secret)))) bad.push(file + ' (private content)');
     inspected.push(file);
