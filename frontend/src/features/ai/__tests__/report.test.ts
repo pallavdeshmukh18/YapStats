@@ -18,6 +18,12 @@ describe('local excerpt review and strict developed-report contracts', () => {
     expect(redactExcerpt('Ann Smith / Ann', { a: 'Ann', b: 'Ann Smith' }, { a: 'p1', b: 'p2' })).toBe('p2 / p1');
     expect(redactExcerpt('a+b', { a: 'a+b' }, { a: 'p1' })).toBe('p1');
   });
+  it('trims padded names, respects word boundaries, and prevents aliases from bypassing contact redaction', () => {
+    expect(redactExcerpt('Alice said hi', { a: ' Alice ' }, { a: 'p1' })).toBe('p1 said hi');
+    expect(redactExcerpt('always talking really loudly with Al', { a: 'al' }, { a: 'p1' })).toBe('always talking really loudly with p1');
+    expect(redactExcerpt('reach me at alice@example.com', { a: 'com' }, { a: 'p1' })).toBe('reach me at [email]');
+    expect(redactExcerpt('visit https://secret.example.com/private and www.secret.example.com/x', { a: 'https', b: 'www', c: 'link' }, { a: 'p1', b: 'p2', c: 'p3' })).toBe('visit [link] and [link]');
+  });
   it('keeps drafts out of ordinary requests and requires separate opt-in for roast reports', () => {
     const r = sample(), id = r.participants[0].participantId;
     useAppStore.setState({ report: r, participantDisplay: { [id]: 'Aster' } });
