@@ -17,8 +17,14 @@ const TEMPLATES: readonly [RegExp, Exclude<SystemEventType, 'call'>][] = [
   [/^Only admins can message this group$/, 'admin-related'],
 ]
 
+// Group names may legitimately contain ": ", so allow those templates only when the actor prefix has none.
+const COLON_ALLOWED_TEMPLATES: readonly [RegExp, Exclude<SystemEventType, 'call'>][] = [
+  [/^(?:(?!: ).)+ created group [“"].+[”"]$/, 'group-metadata-changed'],
+  [/^(?:(?!: ).)+ changed the group name from .+ to .+$/, 'group-metadata-changed'],
+]
+
 export function androidEvent(body: string): Exclude<SystemEventType, 'call'> | null {
-  if (body.includes(': ')) return null
   const clean = body.replace(/[\u200e\u200f\u2068\u2069]/gu, '').trim().replace(/\.$/u, '')
-  return TEMPLATES.find(([pattern]) => pattern.test(clean))?.[1] ?? null
+  const templates = clean.includes(': ') ? COLON_ALLOWED_TEMPLATES : TEMPLATES
+  return templates.find(([pattern]) => pattern.test(clean))?.[1] ?? null
 }

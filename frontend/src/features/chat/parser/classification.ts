@@ -44,7 +44,8 @@ export function classifyBody(text: string, attributed: boolean, mediaEnvelope = 
     | Omit<Extract<BodyClassification, { category: 'unknown' }>, 'content' | 'attributes'>
   const deleted = DELETED.test(clean) || (android && /^(?:You deleted this message|This message was deleted)$/.test(clean))
   const call = CALL.exec(clean)
-  const event = android && !attributed ? androidEvent(text) : null
+  const firstLineEnd = text.indexOf('\n')
+  const event = android && !attributed ? androidEvent(firstLineEnd < 0 ? text : text.slice(0, firstLineEnd)) : null
   if (event) {
     result = { category: 'system-event', event: { type: event } }
     exclusions.push({ span: { start: 0, end: text.length }, reason: 'event-template' })

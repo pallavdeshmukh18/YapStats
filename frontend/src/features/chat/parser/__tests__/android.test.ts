@@ -110,6 +110,8 @@ describe('Android export compatibility', () => {
   it.each([
     ['Aster changed their phone number to a new number. Message or add the new number', 'security-notification'],
     ['Aster changed the group name from "Before" to "After".', 'group-metadata-changed'],
+    ['Aster created group "Trip: Goa".', 'group-metadata-changed'],
+    ['Aster changed the group name from Old: v1 to New: v2.', 'group-metadata-changed'],
     ["Aster changed this group's settings to allow all members to invite people to this group using a group link.", 'admin-related'],
     ['Aster turned off admin approval to join this group.', 'admin-related'],
     ['Only admins can message this group.', 'admin-related'],
@@ -118,6 +120,20 @@ describe('Android export compatibility', () => {
     const c = conversation(parseWhatsAppChat(line(body), OPTIONS))
     expect(c.messages[0]).toMatchObject({ category: 'system-event', event: { type } })
     expect(c.participants).toHaveLength(0)
+  })
+  it('recognizes multiline Android system events and keeps authored messages quoting colon events', () => {
+    const text = [
+      line('Aster changed the group description'),
+      'Check the rules here',
+      line('Cedar: Aster created group "Trip: Goa"'),
+      line('Cedar: Aster changed the group name from Old: v1 to New: v2'),
+      line('Cedar: Known'),
+    ].join('\n')
+    const c = conversation(parseWhatsAppChat(text, OPTIONS))
+    expect(c.participants.map(p => p.originalSenderLabel)).toEqual(['Cedar'])
+    expect(c.messages[0]).toMatchObject({ category: 'system-event', event: { type: 'group-metadata-changed' } })
+    expect(c.messages[1]).toMatchObject({ category: 'participant-message', payload: { kind: 'text' } })
+    expect(c.messages[2]).toMatchObject({ category: 'participant-message', payload: { kind: 'text' } })
   })
   it('processes Android through the same analytics pipeline and detects mixed ZIP candidates', async () => {
     const result = await processChatFile({ name: 'synthetic.txt', bytes: strToU8(android) }, { parser: OPTIONS })
