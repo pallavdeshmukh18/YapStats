@@ -176,6 +176,8 @@ it.each([
   'Imagine you always ignoring replies while a fictional curtain provides a theatrical setting for this entirely invented performance.',
   'Imagine p1 doubling the contribution count while a fictional curtain provides a theatrical setting for this entirely invented performance.',
   'Imagine the reflections doubling 999 times while a fictional curtain provides a theatrical setting for this entirely invented performance.',
+  'Imagine a grand theatre where they always arrive late to the curtain call, never drop the script, and usually steal the room before the spotlight settles.',
+  'Imagine a dramatic stage where someone often steals the applause, doubling the tempo every curtain call while the orchestra waits beside the door.',
 ])('still rejects literal metrics, participant habits and digits: %s', paragraph => {
   const req = fixture(), { catalogue, plan } = build(req);
   plan.sections[1].paragraphs[0] = paragraph;

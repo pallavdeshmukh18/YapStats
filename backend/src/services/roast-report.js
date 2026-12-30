@@ -103,7 +103,7 @@ export function narrativeIsUnsafe(text) {
   // Participant references remain conservative across the whole paragraph.
   // For imaginary objects, check the local phrase instead of unrelated words
   // elsewhere in the scene (e.g. conversation ... every misplaced rhyme).
-  const candidate = /\b(?:p\d+|you|your|yours)\b/iu.test(text) ? text : text.replace(
+  const candidate = /\b(?:p\d+|you|your|yours|they|them|their|theirs|he|him|his|she|her|hers|someone|somebody|anyone|anybody|everyone|everybody|nobody)\b/iu.test(text) ? text : text.replace(
     /\b(?:every|doubling|always|never|usually|often)\b/giu,
     (word, offset) => {
       const before = text.slice(Math.max(0, offset - 32), offset).split(/[.!?;\n]/u).at(-1) ?? '';

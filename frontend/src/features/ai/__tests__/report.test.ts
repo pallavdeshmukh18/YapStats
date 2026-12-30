@@ -91,3 +91,12 @@ it("validates fixed-field provider prose without global fictional-word false pos
   output.lines[0].text += " Every message doubles the count.";
   expect(validOutput("roast", output, req)).toBe(false);
 });
+it("rejects prohibited frequency words when paired with third-person or indefinite pronouns", () => {
+  const req = requestFixture(), output = reportOutput(req);
+  output.lines[1].text = [
+    output.lines[1].text.split("\n\n")[0],
+    "Imagine a grand theatre where they always arrive late to the curtain call, never drop the script, and usually steal the room before the spotlight settles.",
+    "In roast terms, the velvet curtain waits while someone often steals the applause and keeps doubling the tempo beside the orchestra pit.",
+  ].join("\n\n");
+  expect(validOutput("roast", output, req)).toBe(false);
+});
