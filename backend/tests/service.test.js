@@ -185,3 +185,48 @@ it('permits aggregate limits to mention unavailable facts without inventing an i
   const data = JSON.parse(await validOutput()); data.limitations = ['No media subtypes, pictures or individual percentages are supplied.'];
   expect(validateAggregateClaims(data, validRequest())).toBe(true);
 });
+
+it('rejects Unicode-escaped configured API keys after JSON parsing', async () => {
+  const key = 'sk-fictional-escaped-key';
+  const input = payload();
+  input.conversation.statistics.totalMessages = 20;
+  input.conversation.statistics.participantCounts = [
+    { participantId: 'p1', messageCount: 10 },
+    { participantId: 'p2', messageCount: 10 },
+  ];
+  input.options = { format: 'report', intensity: 'gentle' };
+  const setupText = `Imagine a fictional theatre stage with velvet curtains hiding ${key} behind a prop cupboard and glowing lamps.`;
+  const callbackText = 'In roast terms, the stage door politely remembers the velvet curtains and imaginary scenery during the quiet encore.';
+  const rawObj = {
+    opening: { setup: setupText, callback: callbackText },
+    participant_1: { setup: 'Imagine a fictional stationery desk with paper clips arranged in neat rows beside an imaginary cardboard trophy cabinet.', callback: 'In roast terms, the paper clips admire the cardboard cabinet while keeping the stage utterly imaginary and dramatic.' },
+    participant_2: { setup: 'Imagine a fictional bookshop ladder leaning near empty wooden shelves covered in colorful imaginary bookmarks and dust.', callback: 'In roast terms, the wooden shelves thank the ladder for the scenic tour across the fictional reading room.' },
+    closing: { setup: 'Imagine the fictional curtain dropping over the empty stage while imaginary lanterns dim beside the wooden props.', callback: 'In roast terms, the quiet lanterns bow toward the velvet backdrop after a purely staged comic performance.' },
+  };
+  const escaped = JSON.stringify(rawObj).replace('sk-fictional', '\\u0073k-fictional');
+  expect(escaped.includes(key)).toBe(false);
+  const { app, lines } = setup({ env: { OPENAI_API_KEY: key }, provider: { generate: vi.fn().mockResolvedValue(escaped) } });
+  const response = await request(app).post('/api/ai/roast').send(input);
+  expect(response.body.error.code).toBe('AI_INVALID_OUTPUT');
+  expect(JSON.stringify([response.body, lines])).not.toContain(key);
+  expect(lines.some(line => line.reason === 'SECRET')).toBe(true);
+});
+
+it('does not permanently cache a rejected provider initialization', async () => {
+  vi.resetModules();
+  const createProvider = vi.fn()
+    .mockRejectedValueOnce(new Error('transient init failure'))
+    .mockResolvedValueOnce({ generate: async () => await validPlan() });
+  vi.doMock('../src/services/providers/index.js', () => ({ createProvider }));
+  try {
+    const { createAIService: createIsolatedAIService } = await import('../src/services/ai.service.js');
+    const service = createIsolatedAIService({ config: config(), logger: { log() {} } });
+    await expect(service.generate('summary', validRequest())).rejects.toThrow('transient init failure');
+    const result = await service.generate('summary', validRequest());
+    expect(result.data.overview).toBeTruthy();
+    expect(createProvider).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.doUnmock('../src/services/providers/index.js');
+    vi.resetModules();
+  }
+});

@@ -43,7 +43,10 @@ export function createAIService({ config, logger, provider: injectedProvider }) 
       const timer = setTimeout(() => controller.abort(new ApiError('AI_TIMEOUT')), config.ai.timeoutMs);
       const { signal } = controller;
       try {
-        providerPromise ??= Promise.resolve(injectedProvider ?? createProvider(config));
+        if (!providerPromise) {
+          providerPromise = Promise.resolve().then(() => injectedProvider ?? createProvider(config));
+          providerPromise.catch(() => { providerPromise = undefined; });
+        }
         const provider = await withAbort(() => providerPromise, signal);
         let raw;
         for (let attempt = 0; attempt <= config.ai.maxRetries; attempt++) {
@@ -74,8 +77,9 @@ export function createAIService({ config, logger, provider: injectedProvider }) 
         if (!parsed.success) reject('OUTPUT_SCHEMA');
         if (!validateGrounding(feature, parsed.data, request, catalog)) reject('GROUNDING');
         if (!validateAggregateClaims(parsed.data, request)) reject('CLAIMS');
-        if (Object.values(config.ai.keys).some(key => key.length >= 8 && raw.includes(key))) reject('SECRET');
-        if (Buffer.byteLength(JSON.stringify(parsed.data), 'utf8') > config.ai.maxOutputBytes) reject('OUTPUT_SIZE');
+        const serialized = JSON.stringify(parsed.data);
+        if (Object.values(config.ai.keys).some(key => key.length >= 8 && (raw.includes(key) || serialized.includes(key)))) reject('SECRET');
+        if (Buffer.byteLength(serialized, 'utf8') > config.ai.maxOutputBytes) reject('OUTPUT_SIZE');
         return { data: parsed.data, meta: {
           version: '1.0', feature, provider: config.ai.provider, model: config.ai.model,
           mock: config.ai.provider === 'mock', promptVersion: PROMPT_VERSION,
