@@ -3,7 +3,7 @@ import type { DraftRecord, Header, ScanResult } from './internal.types'
 // Only known STRUCTURAL positions are normalized; body Unicode is never stripped.
 // Android's hyphen envelope and iOS's brackets are structural profiles, not proof
 // of the exporting device. Preserve original timestamp lexemes and body Unicode.
-const IOS = /^([\u200e\u200f]*)(\[(\d{2})\/(\d{2})\/(\d{2}), (\d{1,2}):(\d{2}):(\d{2})[ \u00a0\u202f]*([ap]m)\]) (.*)$/i
+const IOS = /^([\u200e\u200f]*)(\[(\d{1,2})\/(\d{1,2})\/(\d{2}), (\d{1,2}):(\d{2}):(\d{2})[ \u00a0\u202f]*([ap]m)\]) (.*)$/i
 const ANDROID = /^([\u200e\u200f]*)(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}),[ \u00a0\u202f]+\d{1,2}:\d{2}(?::\d{2})?[ \u00a0\u202f]*(?:[ap]m)?)[ \u00a0\u202f]+-[ \u00a0\u202f](.*)$/i
 const ANDROID_TIME = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2}),[ \u00a0\u202f]+(\d{1,2}):(\d{2})(?::(\d{2}))?[ \u00a0\u202f]*([ap]m)?$/i
 const BRACKETED_CANDIDATE = /^[\u200e\u200f]*\[\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},? \d{1,2}:/

@@ -77,4 +77,14 @@ describe('timestamps, ambiguity and timezone evidence', () => {
     })
     expect(codes(result)).toEqual(['INVALID_TIMEZONE'])
   })
+  it('accepts single-digit day and month in bracketed iOS exports', () => {
+    const text = header('Aster: sample', '9:05:12', '1/17/26', 'AM')
+    const result = parseWhatsAppChat(text, { ...OPTIONS, dateConvention: 'auto' })
+    expect(result.status).toBe('success')
+    expect(conversation(result).source.format).toMatchObject({ dateConvention: 'MDY' })
+    const timestamp = conversation(result).messages[0].timestamp
+    if (timestamp.status !== 'valid') throw new Error('Expected a valid timestamp')
+    expect(timestamp.local.date).toEqual({ year: 2026, month: 1, day: 17 })
+    expect(timestamp.originalText).toBe('[1/17/26, 9:05:12\u202fAM]')
+  })
 })
